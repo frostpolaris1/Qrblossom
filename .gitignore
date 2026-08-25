@@ -1,0 +1,9 @@
+# 依赖
+node_modules/
+
+# 验证产物（截图由 tests/cdp-check.cjs 生成）
+tests/*.png
+
+# 系统文件
+Thumbs.db
+.DS_Store

@@ -1,0 +1,20 @@
+{
+  "name": "blossom-qrcode",
+  "version": "1.0.0",
+  "description": "把二维码的暗色模块\"种\"成一棵体素花木：树冠 = 花瓣、中心 = 树干、外围 = 草地； 亮模块保持平坦土路。点击画面在 **3D 等轴测** 与 **平面俯视（扫码）** 间平滑切换。 移植自 [enzomanuelmangano/demos · cherry-blossom-qrcode](https://github.com/enzomanuelmangano/demos/tree/main/src/animations/cherry-blossom-qrcode) （原项目为 React Native + WebGPU；本移植移除了苦力怕爆破彩蛋，新增多主题色卡与花瓣飘落氛围）。",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "jsqr": "^1.4.0",
+    "pngjs": "^7.0.0"
+  }
+}

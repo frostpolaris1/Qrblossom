@@ -1,0 +1,269 @@
+/* ============================================================
+   花木二维码 · Blossom QR Code — Web 移植版
+   样式：轻量单页，页面底色随主题联动过渡
+   ============================================================ */
+
+:root {
+  --page-bg: #edd1d8;
+  --page-fg: #3a2c33;
+  --ink: #1a1a1a;
+  --ink-soft: #6b6b6b;
+  --card: #ffffff;
+  --line: rgba(0, 0, 0, 0.08);
+  --accent: #b34061;
+  --danger: #b3403f;
+  --radius: 16px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--page-bg);
+  color: var(--ink);
+  font-family: "SF Pro Rounded", "PingFang SC", "Microsoft YaHei UI",
+    "Segoe UI", system-ui, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  transition: background-color 600ms ease;
+}
+
+header {
+  padding: 22px 20px 6px;
+  text-align: center;
+}
+
+header h1 {
+  color: var(--page-fg);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  margin: 0 0 4px;
+  transition: color 600ms ease;
+}
+
+header p {
+  color: var(--page-fg);
+  opacity: 0.65;
+  font-size: 13px;
+  margin: 0;
+  letter-spacing: 0.2px;
+  transition: color 600ms ease;
+}
+
+main {
+  flex: 1;
+  width: min(720px, 100%);
+  margin: 0 auto;
+  padding: 14px 16px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* ---------- 舞台（画布） ---------- */
+
+#stage {
+  position: relative;
+  height: min(58vh, 520px);
+  border-radius: var(--radius);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+  cursor: pointer;
+  background: var(--page-bg);
+  transition: background-color 600ms ease;
+}
+
+#gpu-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+#hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  text-align: center;
+  font-size: 12.5px;
+  letter-spacing: 0.2px;
+  color: var(--page-fg);
+  opacity: 0.72;
+  pointer-events: none;
+  transition: color 600ms ease;
+}
+
+#fallback {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  background: var(--card);
+  text-align: center;
+}
+
+#fallback.show { display: flex; }
+
+#fallback .box { max-width: 420px; }
+
+#fallback h2 { font-size: 16px; margin: 0 0 8px; }
+
+#fallback p {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-soft);
+  margin: 0;
+}
+
+#fallback code {
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 12px;
+}
+
+/* ---------- 输入行 ---------- */
+
+#input-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+#qr-input {
+  flex: 1;
+  appearance: none;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 15px;
+  padding: 13px 18px;
+  outline: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+#qr-input:focus {
+  border-color: rgba(0, 0, 0, 0.2);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
+}
+
+#qr-input.invalid { border-color: var(--danger); }
+
+#size-chip {
+  flex-shrink: 0;
+  font-size: 12px;
+  color: var(--ink-soft);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 6px 12px;
+  white-space: nowrap;
+  transition: color 200ms ease, border-color 200ms ease;
+}
+
+#size-chip.warn {
+  color: var(--danger);
+  border-color: rgba(179, 64, 63, 0.35);
+}
+
+/* ---------- 分享按钮 ---------- */
+
+#share-btn {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 14px;
+  padding: 13px 16px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
+  transition: box-shadow 150ms ease, transform 100ms ease,
+    background-color 200ms ease;
+}
+
+#share-btn:hover { box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08); }
+
+#share-btn:active { transform: scale(0.97); }
+
+#share-btn.copied {
+  background: #e8f3e6;
+  border-color: rgba(60, 124, 60, 0.4);
+  color: #2c6b2e;
+}
+
+/* ---------- 主题栏 ---------- */
+
+#theme-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  padding: 2px 0 6px;
+}
+
+.theme-btn {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 999px;
+  padding: 7px 13px 7px 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+  letter-spacing: 0.2px;
+  transition: border-color 150ms ease, box-shadow 150ms ease,
+    transform 100ms ease;
+}
+
+.theme-btn:hover { box-shadow: 0 1px 6px rgba(0, 0, 0, 0.07); }
+
+.theme-btn:active { transform: scale(0.97); }
+
+.theme-btn.active {
+  border-color: currentColor;
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.theme-btn .dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  flex-shrink: 0;
+}
+
+/* ---------- 页脚 ---------- */
+
+footer {
+  text-align: center;
+  padding: 10px 16px 20px;
+  font-size: 12px;
+  color: var(--page-fg);
+  opacity: 0.6;
+  letter-spacing: 0.2px;
+  transition: color 600ms ease;
+}
+
+footer a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
