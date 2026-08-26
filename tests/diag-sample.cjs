@@ -61,7 +61,7 @@ if (minX < 0 || minY < 0) {
 }
 console.log(`plate bbox: x ${minX}..${maxX}  y ${minY}..${maxY}`);
 // 画板即 QR 数据区（无静区边环）
-const m = Scene.generateQRMatrix('https://enzo.fyi');
+const m = Scene.generateQRMatrix(Scene.DEFAULT_QR_CONTENT);
 const n = m.length;
 const plateW = maxX - minX + 1;
 const plateH = maxY - minY + 1;

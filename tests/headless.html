@@ -38,7 +38,7 @@
         document.body.style.background = BlossomThemes.THEMES[themeIdx].bg;
         document.body.style.margin = '0';
 
-        const m = BlossomScene.generateQRMatrix('https://enzo.fyi');
+        const m = BlossomScene.generateQRMatrix(BlossomScene.DEFAULT_QR_CONTENT);
         r.setBlockData(BlossomScene.generateBlockData(m));
 
         // 渲染：先平面扫码视角，再按 URL 决定最终帧（默认 3D + 花瓣）

@@ -665,6 +665,7 @@ struct PetalOut {
   @location(0) uv: vec2f,
   @location(1) mixAmt: f32,
   @location(2) alphaFac: f32,
+  @location(3) alphaVar: f32,
 }
 
 @vertex
@@ -682,7 +683,10 @@ fn main(
   let h4 = hash11(f32(ii) * 1.93 + 4.71);
 
   let halfGrid = uniforms.gridSize * BLOCK * 0.5;
-  let span = halfGrid * 1.25;
+  // 散布限制在树冠冠幅内（自然效果：花瓣只从树冠下方飘落），
+  // 不再横跨整个画面
+  let canopyRadius = uniforms.gridSize * BLOCK * ${f(C.CANOPY_OUTER_RADIUS_FACTOR)};
+  let span = canopyRadius * 0.92;
 
   // 下落区间：树冠上方一点 → 地面
   let topY = (${f(C.TRUNK_LAYERS)} + ${f(C.MAX_CANOPY_LAYERS)} + 6.0) * BLOCK;
@@ -697,7 +701,8 @@ fn main(
   var z = (h.z - 0.5) * 2.0 * span
         + cos(uniforms.time * (0.4 + h4 * 0.8) + h.y * 6.2832) * swayAmp * 0.7;
 
-  let size = BLOCK * (0.5 + 0.45 * h.z);
+  // 像素小粒：约 1/3 块方砖，远小于旧版的半块
+  let size = BLOCK * (0.3 + 0.22 * h.z);
 
   // 世界空间 billboard 基向量 = 投影旋转的逆作用到裁剪轴
   let progress = uniforms.progress;
@@ -722,6 +727,7 @@ fn main(
   o.uv = qv;
   o.mixAmt = h.x;
   o.alphaFac = smoothstep(0.02, 0.16, yNorm);
+  o.alphaVar = 0.55 + 0.4 * fract(h.y * 7.77); // 每粒 0.55~0.95 半透明
   return o;
 }
 `;
@@ -737,15 +743,16 @@ const PI = 3.14159265;
 fn main(
   @location(0) uv: vec2f,
   @location(1) mixAmt: f32,
-  @location(2) alphaFac: f32
+  @location(2) alphaFac: f32,
+  @location(3) alphaVar: f32
 ) -> @location(0) vec4f {
   // 像素粒子：硬边方块 + 对角线二分明暗（左上亮、右下暗），
-  // 不做任何柔边/发光，向 Minecraft 的方块粒子看齐
+  // 半透明、小尺寸，向 Minecraft 的方块粒子看齐
   let lightSide = step(uv.x + uv.y, 1.0);
   var col = mix(pal.petal1.rgb, pal.petal0.rgb, mixAmt);
   col *= mix(0.8, 1.1, lightSide);
 
-  let a = alphaFac * clamp(uniforms.petalAlpha, 0.0, 1.0);
+  let a = alphaFac * alphaVar * clamp(uniforms.petalAlpha, 0.0, 1.0);
   return vec4f(col * a, a);
 }
 `;

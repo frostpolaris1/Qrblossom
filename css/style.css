@@ -50,15 +50,15 @@ body {
 
 #logo {
   position: fixed;
-  top: 14px;
+  top: 12px;
   left: 16px;
   margin: 0;
   z-index: 3;
-  font-size: 22px;
-  font-weight: 400;
+  font-size: 30px;
+  font-weight: 700;
   letter-spacing: 1px;
   color: var(--page-fg);
-  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.14);
+  -webkit-text-stroke: 1px var(--page-fg); /* 像素字加粗：描边增重，不用模糊阴影 */
   transition: color 250ms ease;
   user-select: none;
 }

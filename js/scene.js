@@ -36,7 +36,7 @@
   };
   C.MAX_BLOCKS = C.MAX_GRID_SIZE * C.MAX_GRID_SIZE * 18;
 
-  const DEFAULT_QR_CONTENT = 'https://enzo.fyi';
+  const DEFAULT_QR_CONTENT = 'https://frostpolaris.cn';
 
   /* 方块类型（原 types.ts 基础上：去掉 Creeper，新增空岛底座材质） */
   const BlockType = {

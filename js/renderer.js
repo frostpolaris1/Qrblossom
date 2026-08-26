@@ -213,16 +213,24 @@
 
     resize() {
       // 像素风：DPR 锁 1，配合 CSS image-rendering: pixelated
-      // 呈现 Minecraft 式的块状渲染质感
+      // 呈现 Minecraft 式的块状渲染质感；4x MSAA 提供基础抗锯齿
       const w = Math.max(1, Math.round(this.canvas.clientWidth));
       const h = Math.max(1, Math.round(this.canvas.clientHeight));
       if (w === this.canvas.width && h === this.canvas.height && this.depthTexture) return;
       this.canvas.width = w;
       this.canvas.height = h;
       if (this.depthTexture) this.depthTexture.destroy();
+      if (this.msaaTexture) this.msaaTexture.destroy();
       this.depthTexture = this.device.createTexture({
         size: [w, h],
         format: 'depth24plus',
+        sampleCount: 4,
+        usage: GPUTextureUsage.RENDER_ATTACHMENT,
+      });
+      this.msaaTexture = this.device.createTexture({
+        size: [w, h],
+        format: this.format,
+        sampleCount: 4,
         usage: GPUTextureUsage.RENDER_ATTACHMENT,
       });
     }
@@ -311,17 +319,18 @@
       const pass = enc.beginRenderPass({
         colorAttachments: [
           {
-            view,
+            view: this.msaaTexture.createView(),
+            resolveTarget: view,
             clearValue: { r: 0, g: 0, b: 0, a: 0 },
             loadOp: 'clear',
-            storeOp: 'store',
+            storeOp: 'discard',
           },
         ],
         depthStencilAttachment: {
           view: this.depthTexture.createView(),
           depthClearValue: 1,
           depthLoadOp: 'clear',
-          depthStoreOp: 'store',
+          depthStoreOp: 'discard',
         },
       });
 
@@ -366,6 +375,7 @@
         depthCompare: opts.depthCompare,
         format: 'depth24plus',
       },
+      multisample: { count: 4 }, // MSAA 抗锯齿
     });
   }
 
