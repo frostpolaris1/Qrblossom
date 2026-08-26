@@ -91,14 +91,62 @@
     return s - Math.floor(s);
   }
 
+  /** FNV-1a 字符串哈希 → 32 位种子（不同 URL → 不同地形） */
+  function hashSeed(text) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) {
+      h ^= text.charCodeAt(i);
+      h = Math.imul(h, 0x01000193) >>> 0;
+    }
+    return h >>> 0;
+  }
+
   /**
-   * 由 QR 矩阵生成体素数据（三趟：地面 / 树干 / 花冠）。
-   * positions 每块 [col, row, 0, 0]；baseY 为方块底部世界高度。
+   * 类 Minecraft 的二维 value noise：整数格哈希 + 平滑双线性插值，
+   * 两个倍频叠加。返回 [0,1) 的连续噪声场，由 seed 决定形状。
    */
-  function generateBlockData(matrix) {
+  function makeValueNoise(seed) {
+    const h = (x, y) => {
+      let n = (x * 374761393 + y * 668265263 + seed * 1274126177) | 0;
+      n = Math.imul(n ^ (n >>> 13), 1274126177) >>> 0;
+      n = (n ^ (n >>> 16)) >>> 0;
+      return n / 4294967296;
+    };
+    const smooth = (t) => t * t * (3 - 2 * t);
+    const value = (x, y) => {
+      const x0 = Math.floor(x);
+      const y0 = Math.floor(y);
+      const fx = smooth(x - x0);
+      const fy = smooth(y - y0);
+      const a = h(x0, y0);
+      const b = h(x0 + 1, y0);
+      const c = h(x0, y0 + 1);
+      const d = h(x0 + 1, y0 + 1);
+      return a + (b - a) * fx + (c - a) * fy + (a - b - c + d) * fx * fy;
+    };
+    return (col, row) =>
+      0.65 * value(col / 5.3, row / 5.3) +
+      0.35 * value(col / 2.3 + 31.7, row / 2.3 + 17.9);
+  }
+
+  /**
+   * 由 QR 矩阵生成体素数据。
+   * @param seed 地形种子（一般传 URL 哈希）：不同网址长出不同的地面起伏
+   *   地面高度取 {-0.5, 0, +0.5, +1} 块四档，树干/树冠/空岛跟随地面
+   */
+  function generateBlockData(matrix, seed) {
     const gridSize = matrix.length;
     const cx = gridSize / 2;
     const cy = gridSize / 2;
+    const terrainSeed = seed === undefined ? 0 : seed >>> 0;
+    const noise = makeValueNoise(terrainSeed);
+
+    // 地面高度场：{-0.5, 0, +0.5, +1} × 块 四档
+    const HEIGHTS = [-0.5, 0, 0.5, 1];
+    const groundOffset = (col, row) => {
+      const v = noise(col, row);
+      return HEIGHTS[Math.min(3, Math.max(0, Math.floor(v * 4)))];
+    };
 
     const positions = [];
     const baseY = [];
@@ -116,7 +164,7 @@
       blockCount++;
     };
 
-    // 第一趟：地面层（土路 / 树干底座 / 草地 / 落瓣）
+    // 第一趟：地面层（土路 / 树干底座 / 草地 / 落瓣），高度随地形起伏
     for (let row = 0; row < gridSize; row++) {
       for (let col = 0; col < gridSize; col++) {
         const isQrDark = matrix[row][col];
@@ -134,11 +182,11 @@
         } else {
           type = BlockType.FallenPetals;
         }
-        push(col, row, 0, type);
+        push(col, row, groundOffset(col, row) * C.CUBE_HEIGHT, type);
       }
     }
 
-    // 第二趟：树干竖直堆叠（跳过第 0 层，第一趟已放）
+    // 第二趟：树干竖直堆叠（跳过第 0 层，第一趟已放），跟随地面高度
     for (let row = 0; row < gridSize; row++) {
       for (let col = 0; col < gridSize; col++) {
         if (!matrix[row][col]) continue;
@@ -146,14 +194,15 @@
         const dy = row - cy;
         const dist = Math.sqrt(dx * dx + dy * dy);
         if (dist < C.TRUNK_RADIUS) {
+          const base = groundOffset(col, row);
           for (let layer = 1; layer < C.TRUNK_LAYERS; layer++) {
-            push(col, row, layer * C.CUBE_HEIGHT, BlockType.Bark);
+            push(col, row, (base + layer) * C.CUBE_HEIGHT, BlockType.Bark);
           }
         }
       }
     }
 
-    // 第三趟：穹顶形花冠
+    // 第三趟：穹顶形花冠（底面贴着所在格的地面）
     for (let row = 0; row < gridSize; row++) {
       for (let col = 0; col < gridSize; col++) {
         if (!matrix[row][col]) continue;
@@ -163,6 +212,7 @@
 
         if (dist < canopyOuterRadius) {
           const t = 1 - dist / canopyOuterRadius;
+          const base = groundOffset(col, row);
 
           // 穹顶：中心层数多、边缘少（3..12 层）
           const layersHere = Math.max(
@@ -171,7 +221,7 @@
           );
 
           for (let layer = 0; layer < layersHere; layer++) {
-            const layerY = canopyBaseHeight + layer * C.CUBE_HEIGHT;
+            const layerY = (base + C.TRUNK_LAYERS + layer) * C.CUBE_HEIGHT;
             const domeOffset = Math.floor(t * 3) * C.CUBE_HEIGHT;
             push(col, row, layerY + domeOffset, BlockType.Petal);
           }
@@ -184,7 +234,7 @@
             push(
               col,
               row,
-              canopyBaseHeight + extraLayer * C.CUBE_HEIGHT + domeOffset,
+              (base + C.TRUNK_LAYERS + extraLayer) * C.CUBE_HEIGHT + domeOffset,
               BlockType.Petal
             );
           }
@@ -192,10 +242,7 @@
       }
     }
 
-    // 第四趟：空岛底座 —— 顶面之下逐层收窄的悬浮岛体。
-    // 类 Minecraft 空岛：顶面之下先 2 层泥土，往下是岩石，
-    // 深度由"到中心距离 + 每格噪声"共同决定，边缘浅、中心深，
-    // 底缘参差形成倒悬的岛底。俯视时完全被 QR 顶面遮挡，只影响 3D 观感。
+    // 第四趟：空岛底座 —— 顶面跟随地形，向下逐层收窄的悬浮岛体。
     for (let row = 0; row < gridSize; row++) {
       for (let col = 0; col < gridSize; col++) {
         const dx = (col + 0.5 - cx) / (gridSize / 2);
@@ -204,9 +251,10 @@
         const n = pseudoRandom(col, row, 900);
         const base = 2 + 7 * Math.pow(1 - d, 1.4); // 边缘 2 层，中心约 9 层
         const depth = Math.max(1, Math.round(base * (0.65 + 0.7 * n)));
+        const top = groundOffset(col, row);
         for (let k = 1; k <= depth; k++) {
           const type = k <= 2 ? BlockType.Soil : BlockType.Stone;
-          push(col, row, -k * C.CUBE_HEIGHT, type);
+          push(col, row, (top - k) * C.CUBE_HEIGHT, type);
         }
       }
     }
@@ -218,6 +266,7 @@
     C,
     BlockType,
     DEFAULT_QR_CONTENT,
+    hashSeed,
     generateQRMatrix,
     generateBlockData,
   };

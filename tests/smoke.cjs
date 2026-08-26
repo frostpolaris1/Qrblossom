@@ -93,6 +93,35 @@ console.log('\n[2] block data');
     '存在空岛底座（泥土 + 岩石）'
   );
   ok(d.types.every((t) => t !== undefined && t <= 6), '无未知类型残留');
+
+  // 地形：地面高度四档起伏，随种子（URL）变化，树冠跟随地面
+  const d2 = Scene.generateBlockData(
+    m,
+    Scene.hashSeed(Scene.DEFAULT_QR_CONTENT)
+  );
+  const offsets = new Set();
+  for (let i = 0; i < d2.types.length; i++) {
+    if (d2.types[i] === Scene.BlockType.Dirt || d2.types[i] === Scene.BlockType.Grass) {
+      offsets.add(+(d2.baseY[i] / Scene.C.CUBE_HEIGHT).toFixed(3));
+    }
+  }
+  ok(
+    offsets.size >= 2 && [...offsets].every((o) => [-0.5, 0, 0.5, 1].includes(o)),
+    '地面高度落在 {-0.5, 0, +0.5, +1} 四档且不止一档',
+    [...offsets].join('/')
+  );
+  const d3 = Scene.generateBlockData(m, 987654321);
+  ok(
+    JSON.stringify(d2.baseY) !== JSON.stringify(d3.baseY),
+    '不同种子（URL）长出不同地形'
+  );
+  const canopyFloor = Scene.C.TRUNK_LAYERS * Scene.C.CUBE_HEIGHT - 0.5 * Scene.C.CUBE_HEIGHT;
+  ok(
+    d2.types.some(
+      (t, i) => t === Scene.BlockType.Petal && d2.baseY[i] > canopyFloor + 11 * Scene.C.CUBE_HEIGHT
+    ),
+    '树冠底面跟随地形抬升'
+  );
 }
 
 /* ---------- 3. 主题色卡 ---------- */

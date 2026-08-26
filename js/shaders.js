@@ -688,8 +688,8 @@ fn main(
   let canopyRadius = uniforms.gridSize * BLOCK * ${f(C.CANOPY_OUTER_RADIUS_FACTOR)};
   let span = canopyRadius * 0.92;
 
-  // 下落区间：树冠上方一点 → 地面
-  let topY = (${f(C.TRUNK_LAYERS)} + ${f(C.MAX_CANOPY_LAYERS)} + 6.0) * BLOCK;
+  // 下落区间：树冠底面 → 地面（不高于树冠，不遮挡树冠）
+  let topY = ${f(C.TRUNK_LAYERS)} * BLOCK;
 
   let speed = 0.05 + 0.07 * h.x;               // 循环 / 秒
   let yNorm = 1.0 - fract(h4 + uniforms.time * speed);

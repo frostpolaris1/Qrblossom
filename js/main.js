@@ -22,7 +22,9 @@
   let renderer = null;
   let currentTheme = 0;
   const custom = { bg: null, ground: null, bark: null, petal: null };
+  let pendingCustom = null; // 从 ?c= 恢复的自定义颜色
   let inputTimer = null;
+  let shareTimer = null;
 
   const els = {};
 
@@ -57,13 +59,24 @@
     buildThemeGrid();
     buildColorInputs();
 
-    // 分享链接：?text= 回填内容，?theme= 回填主题
+    // 分享链接：?text= 回填内容，?theme= 回填主题，?c= 回填自定义颜色
     const params = new URLSearchParams(location.search);
     const shared = params.get('text');
     if (shared) els.input.value = shared;
     const sharedTheme = parseInt(params.get('theme') || '', 10);
     if (!Number.isNaN(sharedTheme) && sharedTheme >= 0 && sharedTheme < THEMES.length) {
       currentTheme = sharedTheme;
+    }
+    const sharedColors = params.get('c');
+    if (sharedColors) {
+      const parts = sharedColors.split(',');
+      const ids = ['bg', 'ground', 'bark', 'petal'];
+      const restored = {};
+      ids.forEach((id, i) => {
+        const v = (parts[i] || '').trim();
+        if (/^#[0-9a-fA-F]{6}$/.test(v)) restored[id] = v.toLowerCase();
+      });
+      if (Object.keys(restored).length) pendingCustom = restored;
     }
 
     global.addEventListener('resize', () => {
@@ -119,6 +132,12 @@
     }
 
     applyTheme(currentTheme);
+    if (pendingCustom) {
+      Object.assign(custom, pendingCustom);
+      pendingCustom = null;
+      syncColorInputs(true);
+      applyEffective();
+    }
     regenerate();
     renderer.start();
     global.__blossom = renderer; // 调试/验证用
@@ -171,6 +190,7 @@
 
     syncColorInputs();
     applyEffective();
+    syncUrl();
   }
 
   /* ---------------- 颜色自定义 ---------------- */
@@ -185,13 +205,13 @@
     });
   }
 
-  function syncColorInputs() {
+  function syncColorInputs(keepCustom) {
     const t = THEMES[currentTheme];
     const values = {
-      bg: t.bg,
-      ground: t.grass.mid,
-      bark: t.bark[1],
-      petal: t.petal[1],
+      bg: (keepCustom && custom.bg) || t.bg,
+      ground: (keepCustom && custom.ground) || t.grass.mid,
+      bark: (keepCustom && custom.bark) || t.bark[1],
+      petal: (keepCustom && custom.petal) || t.petal[1],
     };
     COLOR_ROLES.forEach((role) => {
       role._input.value = values[role.id];
@@ -210,6 +230,7 @@
     custom[role.id] = v.toLowerCase();
     role._swatch.style.background = v.toLowerCase();
     if (renderer) applyEffective();
+    syncUrl();
   }
 
   function applyEffective() {
@@ -226,7 +247,8 @@
     const content = els.input.value.trim() || Scene.DEFAULT_QR_CONTENT;
     try {
       const matrix = Scene.generateQRMatrix(content);
-      const data = Scene.generateBlockData(matrix);
+      // 地形种子来自内容：不同网址长出不同的地面起伏
+      const data = Scene.generateBlockData(matrix, Scene.hashSeed(content));
       renderer.setBlockData(data);
       els.input.classList.remove('invalid');
       syncUrl();
@@ -240,32 +262,43 @@
     }
   }
 
+  /** 分享链接：text + theme + 自定义颜色全部编入参数 */
   function shareUrl() {
     const base = location.href.split('?')[0].split('#')[0];
-    const content = els.input.value.trim() || Scene.DEFAULT_QR_CONTENT;
-    const theme = currentTheme > 0 ? '&theme=' + currentTheme : '';
-    return base + '?text=' + encodeURIComponent(content) + theme;
+    const params = new URLSearchParams();
+    const content = els.input.value.trim();
+    if (content && content !== Scene.DEFAULT_QR_CONTENT) {
+      params.set('text', content);
+    }
+    if (currentTheme > 0) params.set('theme', String(currentTheme));
+    const colors = [custom.bg, custom.ground, custom.bark, custom.petal];
+    if (colors.some(Boolean)) {
+      params.set('c', colors.map((c) => c || '').join(','));
+    }
+    const qs = params.toString();
+    return base + (qs ? '?' + qs : '');
   }
 
   function syncUrl() {
-    const content = els.input.value.trim();
     try {
-      const theme = currentTheme > 0 ? '&theme=' + currentTheme : '';
-      if (!content || content === Scene.DEFAULT_QR_CONTENT) {
-        history.replaceState(null, '', location.pathname + (theme ? '?theme=' + currentTheme : ''));
-      } else {
-        history.replaceState(null, '', '?text=' + encodeURIComponent(content) + theme);
-      }
+      const qs = shareUrl().split('?')[1] || '';
+      history.replaceState(null, '', qs ? '?' + qs : location.pathname);
     } catch (_) {
       // file:// 等环境下 replaceState 可能被拒绝，静默跳过
     }
   }
 
   function copyShareLink() {
-    const url = shareUrl();
-    const done = () => {
+    // 复制当前网址（地址栏已由 syncUrl 实时同步 text/theme/颜色）
+    const url = location.href;
+    const flash = () => {
       els.share.classList.add('copied');
-      setTimeout(() => els.share.classList.remove('copied'), 1200);
+      if (shareTimer) clearTimeout(shareTimer);
+      shareTimer = setTimeout(() => {
+        els.share.classList.remove('copied');
+        els.share.blur();
+        shareTimer = null;
+      }, 1200);
     };
     const fail = () => {
       const ta = document.createElement('textarea');
@@ -274,14 +307,18 @@
       ta.style.opacity = '0';
       document.body.appendChild(ta);
       ta.select();
-      try { document.execCommand('copy'); done(); } catch (_) {}
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (_) {}
       document.body.removeChild(ta);
+      if (ok) flash();
+      els.share.blur();
     };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(url).then(done, fail);
+      navigator.clipboard.writeText(url).then(flash, fail);
     } else {
       fail();
     }
+    els.share.blur(); // 清掉点击后的聚焦态，避免"按下变色不回弹"的观感
   }
 
   if (document.readyState === 'loading') {
