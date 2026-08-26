@@ -79,11 +79,27 @@ body {
   transition: opacity 200ms ease;
 }
 
-/* 平面扫码视图：浮窗淡出，把整块画布让给二维码 */
+/* 平面扫码视图：浮窗淡出，把整块画布让给二维码；
+   左下角保留一条如何返回的极简提示 */
 body.flat #dock {
   opacity: 0;
   pointer-events: none;
 }
+
+#flat-hint {
+  position: fixed;
+  left: 16px;
+  bottom: 14px;
+  z-index: 3;
+  font-size: 12px;
+  color: var(--page-fg);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease, color 250ms ease;
+  user-select: none;
+}
+
+body.flat #flat-hint { opacity: 0.65; }
 
 #hint {
   text-align: center;
@@ -295,4 +311,21 @@ body.flat #dock {
   background: rgba(0, 0, 0, 0.06);
   border-radius: 4px;
   padding: 1px 6px;
+}
+
+/* ---------- 窄屏适配 ---------- */
+
+@media (max-width: 560px) {
+  #dock { width: 94vw; }
+  #logo { font-size: 18px; }
+  #color-row { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* ---------- 无障碍：减少动态 ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
 }

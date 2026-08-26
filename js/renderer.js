@@ -52,6 +52,10 @@
       this.stopped = false;
 
       this.frameData = new Float32Array(FRAME_FLOATS);
+      // 无障碍：用户偏好减少动态时不撒花瓣
+      this.reducedMotion =
+        typeof global.matchMedia === 'function' &&
+        global.matchMedia('(prefers-reduced-motion: reduce)').matches;
     }
 
     /* ---------------- 初始化 ---------------- */
@@ -251,8 +255,9 @@
         p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
 
       const time = (now - this.startTime) / 1000;
-      // 扫码模式下花瓣整体淡出
-      const petalAlpha = Math.max(0, 1 - progress * 1.25);
+      // 扫码模式下花瓣整体淡出；偏好减少动态的用户始终不撒花瓣
+      const petalAlpha =
+        this.reducedMotion ? 0 : Math.max(0, 1 - progress * 1.25);
 
       // 视图缩放与垂直位置自适应：
       //  - 3D：树 + 空岛整体落在"屏幕顶 ∼ 底部浮窗上沿"的带内，树居中偏高

@@ -99,8 +99,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     await send('Page.navigate', { url: PAGE });
 
     if (INDEX_MODE) {
-      // 整页模式：等真实页面完成初始化渲染后直接截图
+      // 整页模式：等真实页面完成初始化渲染后直接截图；
+      // flat=1 时模拟一次画布点击进入平面视图
       await sleep(4500);
+      if (EXTRA.includes('flat=1')) {
+        await send('Runtime.evaluate', {
+          expression: "document.getElementById('gpu-canvas').click()",
+        });
+        await sleep(800);
+      }
       const shot = await send('Page.captureScreenshot', { format: 'png' });
       if (shot.result && shot.result.data) {
         const suffix = EXTRA ? '-' + EXTRA.replace(/[^a-z0-9-]/gi, '_') : '';
