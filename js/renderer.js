@@ -292,16 +292,22 @@
       const sceneBottom = -13 * C.BLOCK_SIZE; // 空岛最深层
       const topIso = sceneTop * cxI + depthSpan * sxI;
       const bottomIso = sceneBottom * cxI - depthSpan * sxI;
+      // 竖屏（ar<1）时投影的 scaleY 会多除一个 1/ar，
+      // 缩放上限相应放宽，否则树在手机上只占屏幕一小条
+      const cap = aspect < 1 ? 2.2 : C.VIEW_SCALE_3D;
       const v3d = Math.min(
-        C.VIEW_SCALE_3D,
-        (topNdc - bottomNdc) / (topIso - bottomIso)
+        cap,
+        ((topNdc - bottomNdc) * Math.max(1 / aspect, 1)) / (topIso - bottomIso)
       );
-      const lift3d = bottomIso * v3d - bottomNdc;
+      // lift 必须用实际的纵向缩放（v3d/max(1/ar,1)）反推
+      const yScale = v3d / Math.max(1 / aspect, 1);
+      const lift3d = bottomIso * yScale - bottomNdc;
 
       const plateWorld = this.gridSize * C.BLOCK_SIZE;
+      const flatCap = aspect < 1 ? 2.9 : C.VIEW_SCALE_2D;
       const flatScale = Math.min(
-        C.VIEW_SCALE_2D,
-        1.7 / plateWorld,
+        flatCap,
+        (1.7 * Math.max(1 / aspect, 1)) / plateWorld,
         (1.7 * Math.max(aspect, 1)) / plateWorld
       );
 

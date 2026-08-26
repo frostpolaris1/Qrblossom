@@ -4,11 +4,15 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Qrblossom · 花木二维码</title>
+  <link rel="icon" type="image/png" href="favicon.png" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
   <!-- 全屏渲染画布：页面底色 = 场景天空色 -->
   <canvas id="gpu-canvas" tabindex="0" role="button" aria-label="花木二维码画布，点击或按回车切换视角"></canvas>
+  <div id="gen-error" hidden>
+    <span id="gen-error-text">内容过长，二维码未更新</span>
+  </div>
 
   <!-- 左上角像素字 Logo -->
   <h1 id="logo">Qrblossom</h1>

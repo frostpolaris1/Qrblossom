@@ -53,26 +53,29 @@
     els.fallback = $('fallback');
     els.input = $('qr-input');
     els.share = $('share-btn');
+    els.genError = $('gen-error');
     els.themeGrid = $('theme-grid');
 
     buildThemeGrid();
     buildColorInputs();
 
-    // 分享链接：?text= 回填内容，?theme= 回填主题，?c= 回填自定义颜色
+    // 分享链接：?t= 回填内容（兼容旧 ?text=），?m= 回填主题（兼容 ?theme=），
+    // ?k= 回填自定义颜色（兼容 ?c=，四路逗号分隔，可带可不带 #）
     const params = new URLSearchParams(location.search);
-    const shared = params.get('text');
+    const shared = params.get('t') ?? params.get('text');
     if (shared) els.input.value = shared;
-    const sharedTheme = parseInt(params.get('theme') || '', 10);
+    const sharedTheme = parseInt(params.get('m') ?? params.get('theme') ?? '', 10);
     if (!Number.isNaN(sharedTheme) && sharedTheme >= 0 && sharedTheme < THEMES.length) {
       currentTheme = sharedTheme;
     }
-    const sharedColors = params.get('c');
+    const sharedColors = params.get('k') ?? params.get('c');
     if (sharedColors) {
       const parts = sharedColors.split(',');
       const ids = ['bg', 'ground', 'bark', 'petal'];
       const restored = {};
       ids.forEach((id, i) => {
-        const v = (parts[i] || '').trim();
+        let v = (parts[i] || '').trim();
+        if (v && v[0] !== '#') v = '#' + v;
         if (/^#[0-9a-fA-F]{6}$/.test(v)) restored[id] = v.toLowerCase();
       });
       if (Object.keys(restored).length) pendingCustom = restored;
@@ -298,29 +301,41 @@
       const data = Scene.generateBlockData(matrix, Scene.hashSeed(content));
       renderer.setBlockData(data);
       els.input.classList.remove('invalid');
+      els.genError.hidden = true;
       syncUrl();
     } catch (err) {
       if (err && err.code === 'TOO_LARGE') {
         els.input.classList.add('invalid');
+        els.genError.hidden = false; // 画布上醒目提示：当前显示的是上一张有效二维码
         els.hint.textContent = '内容过长：二维码超出 41×41 网格，请换短链接';
+        // 冷加载时没有"上一张"可保留（场景为空）——回退用默认内容生成，
+        // 保证页面始终有树；输入框与警示保持原样供用户修改
+        if (renderer && renderer.numBlocks === 0) {
+          try {
+            const fbMatrix = Scene.generateQRMatrix(Scene.DEFAULT_QR_CONTENT);
+            renderer.setBlockData(
+              Scene.generateBlockData(fbMatrix, Scene.hashSeed(Scene.DEFAULT_QR_CONTENT))
+            );
+          } catch (_) {}
+        }
       } else {
         throw err;
       }
     }
   }
 
-  /** 分享链接：text + theme + 自定义颜色全部编入参数 */
+  /** 分享链接：text + theme + 自定义颜色全部编入参数（短键名减小二维码体积） */
   function shareUrl() {
     const base = location.href.split('?')[0].split('#')[0];
     const params = new URLSearchParams();
     const content = els.input.value.trim();
     if (content && content !== Scene.DEFAULT_QR_CONTENT) {
-      params.set('text', content);
+      params.set('t', content);
     }
-    if (currentTheme > 0) params.set('theme', String(currentTheme));
+    if (currentTheme > 0) params.set('m', String(currentTheme));
     const colors = [custom.bg, custom.ground, custom.bark, custom.petal];
     if (colors.some(Boolean)) {
-      params.set('c', colors.map((c) => c || '').join(','));
+      params.set('k', colors.map((c) => (c ? c.replace('#', '') : '')).join(','));
     }
     const qs = params.toString();
     return base + (qs ? '?' + qs : '');
@@ -336,8 +351,10 @@
   }
 
   function copyShareLink() {
-    // 复制当前网址（地址栏已由 syncUrl 实时同步 text/theme/颜色）
-    const url = location.href;
+    // 直接由页面状态构建分享链接（内容/主题/自定义颜色），
+    // 不依赖地址栏——file:// 等环境下 replaceState 会失败，
+    // 读 location.href 会漏掉全部分享参数
+    const url = shareUrl();
     const flash = () => {
       els.share.classList.add('copied');
       if (shareTimer) clearTimeout(shareTimer);
