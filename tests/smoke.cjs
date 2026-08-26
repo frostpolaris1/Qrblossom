@@ -211,7 +211,7 @@ console.log('\n[4] wgsl static checks');
     missing.length ? 'missing: ' + missing.join(',') : used.size + ' 个字段');
 
   // PETALS 常量已正确内插
-  ok(/const PETALS = 160u;/.test(Shaders.petalsVertexShader),
+  ok(/const PETALS = 96u;/.test(Shaders.petalsVertexShader),
     'PETALS 实例数已内插');
 }
 

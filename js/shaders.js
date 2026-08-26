@@ -21,8 +21,8 @@
   // 注入 WGSL 的浮点字面量：整数补 .0
   const f = (v) => (Number.isInteger(v) ? v + '.0' : String(v));
 
-  // 花瓣飘落实例数（单 draw call）
-  const PETAL_COUNT = 160;
+  // 花瓣飘落实例数（单 draw call；量级与树冠冠幅匹配）
+  const PETAL_COUNT = 96;
 
   /* ---------- 公共结构 ---------- */
 
@@ -34,7 +34,7 @@ struct Frame {
   progress: f32,
   gridSize: f32,
   petalAlpha: f32,
-  petalSeed: f32,
+  pad0: f32,
   flatScale: f32,
   lift3D: f32,
   lift2D: f32,
@@ -78,12 +78,6 @@ fn hash31(p: f32) -> vec3f {
 
 fn hash11(p: f32) -> f32 {
   return fract(sin(p * 78.233) * 43758.5453);
-}
-
-fn easeInOutCubic(t: f32) -> f32 {
-  if (t < 0.5) { return 4.0 * t * t * t; }
-  let u = -2.0 * t + 2.0;
-  return 1.0 - u * u * u * 0.5;
 }
 
 fn acesFilm(x: vec3f) -> vec3f {
@@ -347,8 +341,6 @@ ${paletteStruct}
 ${shaderUtils}
 ${bindingsSimple}
 
-const PI = 3.14159265;
-
 @fragment
 fn main(
   @location(0) uv: vec2f,
@@ -366,13 +358,12 @@ fn main(
   let NdSun = max(dot(N, sunDir), 0.0);
   let NdUp = max(dot(N, vec3f(0.0, 1.0, 0.0)), 0.0);
 
-  // ---------------- 每块噪声（与原版一致的三路哈希） --------
+  // ---------------- 每块噪声（与原版一致的两路哈希） --------
   let layer = layerIn;
   let seed = vec2f(colIn, rowIn);
   let blockSeed = seed.x * 17.3 + seed.y * 31.1 + layer * 73.7;
   let noise1 = fract(sin(blockSeed) * 43758.5);
   let noise2 = fract(sin(blockSeed * 1.7 + 127.1) * 43758.5);
-  let noise3 = fract(sin(blockSeed * 2.3 + 311.7) * 43758.5);
 
   // ---------------- 树冠在地面的投影 ------------------------
   let gridSize = uniforms.gridSize;
@@ -682,11 +673,13 @@ fn main(
   let h = hash31(f32(ii) * 7.31 + 13.7);
   let h4 = hash11(f32(ii) * 1.93 + 4.71);
 
-  let halfGrid = uniforms.gridSize * BLOCK * 0.5;
-  // 散布限制在树冠冠幅内（自然效果：花瓣只从树冠下方飘落），
-  // 不再横跨整个画面
-  let canopyRadius = uniforms.gridSize * BLOCK * ${f(C.CANOPY_OUTER_RADIUS_FACTOR)};
-  let span = canopyRadius * 0.92;
+  // 散布圆与"树冠投影阴影"严格对齐：
+  //   圆心 = 网格 (cx+1.5, cy+1.5) 块（与片元树影同心），
+  //   半径 = 0.46 × gridSize 块的 85%，摆动后仍有硬性半径钳制，
+  //   保证粒子量与范围都不超出树冠投影范围。
+  let shadowCx = 1.5 * BLOCK;
+  let shadowCz = 1.5 * BLOCK;
+  let span = uniforms.gridSize * BLOCK * ${f(C.CANOPY_OUTER_RADIUS_FACTOR)} * 0.85;
 
   // 下落区间：树冠底面 → 地面（不高于树冠，不遮挡树冠）
   let topY = ${f(C.TRUNK_LAYERS)} * BLOCK;
@@ -695,11 +688,21 @@ fn main(
   let yNorm = 1.0 - fract(h4 + uniforms.time * speed);
   let y = yNorm * topY;
 
-  let swayAmp = BLOCK * (1.2 + 2.2 * h.y) * (0.35 + 0.65 * (1.0 - yNorm));
-  var x = (h.y - 0.5) * 2.0 * span
+  // 摆幅收敛到 ±0.6 块以内，避免粒子荡出投影圆
+  let swayAmp = BLOCK * (0.3 + 0.45 * h.y) * (0.3 + 0.5 * (1.0 - yNorm));
+  var x = shadowCx + (h.y - 0.5) * 2.0 * span
         + sin(uniforms.time * (0.5 + h.x * 0.9) + h.z * 6.2832) * swayAmp;
-  var z = (h.z - 0.5) * 2.0 * span
+  var z = shadowCz + (h.z - 0.5) * 2.0 * span
         + cos(uniforms.time * (0.4 + h4 * 0.8) + h.y * 6.2832) * swayAmp * 0.7;
+
+  // 硬性半径钳制：任何相位下都不越出阴影圆
+  let off = vec2f(x - shadowCx, z - shadowCz);
+  let dist = length(off);
+  if (dist > span) {
+    let k = span / dist;
+    x = shadowCx + off.x * k;
+    z = shadowCz + off.y * k;
+  }
 
   // 像素小粒：约 1/3 块方砖，远小于旧版的半块
   let size = BLOCK * (0.3 + 0.22 * h.z);
@@ -736,8 +739,6 @@ fn main(
 ${frameStruct}
 ${paletteStruct}
 ${bindingsSimple}
-
-const PI = 3.14159265;
 
 @fragment
 fn main(

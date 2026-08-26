@@ -67,6 +67,11 @@
       const adapter = await navigator.gpu.requestAdapter();
       if (!adapter) throw noWebGPU();
       const device = (this.device = await adapter.requestDevice());
+      // 设备丢失（驱动重置/标签页休眠回收）时停住渲染循环，避免报错刷屏
+      device.lost.then((info) => {
+        this.stop();
+        console.warn('WebGPU device lost:', info.reason || info.message);
+      });
 
       this.context = this.canvas.getContext('webgpu');
       if (!this.context) throw noWebGPU();
@@ -307,7 +312,6 @@
       u[3] = progress;
       u[4] = this.gridSize;
       u[5] = petalAlpha;
-      u[6] = 0;
       u[7] = flatScale;
       u[8] = lift3d;
       u[9] = 0; // lift2D：平面视图居中

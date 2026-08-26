@@ -4,6 +4,9 @@ node_modules/
 # 验证产物（截图由 tests/cdp-check.cjs 生成）
 tests/*.png
 
+# 备案信息（由部署方按 beian.example.json 维护，不入库）
+beian.json
+
 # 系统文件
 Thumbs.db
 .DS_Store

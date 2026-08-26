@@ -31,7 +31,6 @@
     LERP_SPEED: 4.0,
     VIEW_SCALE_3D: 1.6,
     VIEW_SCALE_2D: 2.1,
-    Y_OFFSET_2D: 0.08,
     X_OFFSET_2D: 0.015,
   };
   C.MAX_BLOCKS = C.MAX_GRID_SIZE * C.MAX_GRID_SIZE * 18;
@@ -153,7 +152,6 @@
     const types = [];
     let blockCount = 0;
 
-    const canopyBaseHeight = C.TRUNK_LAYERS * C.CUBE_HEIGHT;
     const canopyOuterRadius = gridSize * C.CANOPY_OUTER_RADIUS_FACTOR;
 
     const push = (col, row, layerY, type) => {

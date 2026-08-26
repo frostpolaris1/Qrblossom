@@ -8,7 +8,7 @@
 </head>
 <body>
   <!-- 全屏渲染画布：页面底色 = 场景天空色 -->
-  <canvas id="gpu-canvas" aria-label="花木二维码画布，点击切换视角"></canvas>
+  <canvas id="gpu-canvas" tabindex="0" role="button" aria-label="花木二维码画布，点击或按回车切换视角"></canvas>
 
   <!-- 左上角像素字 Logo -->
   <h1 id="logo">Qrblossom</h1>
@@ -64,8 +64,10 @@
     </div>
 
     <footer id="footer">
-      <span>备案信息</span>
-      <a href="https://github.com/" target="_blank" rel="noreferrer">项目仓库</a>
+      <!-- 备案信息从外部读取（window.QRBLOSSOM_BEIAN 或同目录 beian.json），
+           读不到时保持隐藏；内容由部署方维护 -->
+      <a id="beian" hidden></a>
+      <a href="https://github.com/frostpolaris1/Qrblossom" target="_blank" rel="noreferrer">项目仓库</a>
       <a href="https://github.com/enzomanuelmangano/demos/tree/main/src/animations/cherry-blossom-qrcode" target="_blank" rel="noreferrer">灵感致谢</a>
     </footer>
   </div>

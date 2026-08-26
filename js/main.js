@@ -54,7 +54,6 @@
     els.input = $('qr-input');
     els.share = $('share-btn');
     els.themeGrid = $('theme-grid');
-    els.footer = $('footer');
 
     buildThemeGrid();
     buildColorInputs();
@@ -89,8 +88,8 @@
       document.fonts.ready.then(() => syncDock());
     }
 
-    // 点击画布：3D ⇄ 平面（扫码）视图；平面时淡出底部浮窗，扫码区最大化
-    els.canvas.addEventListener('click', () => {
+    // 点击/回车画布：3D ⇄ 平面（扫码）视图；平面时淡出底部浮窗，扫码区最大化
+    const toggleView = () => {
       if (!renderer) return;
       const flat = !renderer.flatTarget;
       renderer.setFlat(flat);
@@ -98,6 +97,13 @@
       els.hint.textContent = flat
         ? '当前为平面扫码视图，点击返回 3D'
         : '点击画面：3D 视角 ⇄ 平面扫码';
+    };
+    els.canvas.addEventListener('click', toggleView);
+    els.canvas.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggleView();
+      }
     });
 
     els.input.addEventListener('input', () => {
@@ -113,7 +119,48 @@
 
     els.share.addEventListener('click', copyShareLink);
 
+    loadBeian();
+
     init();
+  }
+
+  /**
+   * 备案信息外部读写：
+   *   1. 优先读全局 window.QRBLOSSOM_BEIAN = { text, href? }
+   *   2. 否则 fetch 同目录 beian.json（由部署方维护，见 beian.example.json）
+   * 两者都不可用或格式非法时保持隐藏（默认不显示）。
+   * 渲染只用 textContent，href 仅接受 http(s)/相对路径，避免注入。
+   */
+  async function loadBeian() {
+    const el = document.getElementById('beian');
+    if (!el) return;
+    let info = null;
+    if (global.QRBLOSSOM_BEIAN && typeof global.QRBLOSSOM_BEIAN.text === 'string') {
+      info = global.QRBLOSSOM_BEIAN;
+    }
+    if (!info) {
+      try {
+        const res = await fetch('beian.json', { cache: 'no-cache' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && typeof data.text === 'string' && data.text.trim()) info = data;
+        }
+      } catch (_) {
+        /* file:// 或无文件时静默保持隐藏 */
+      }
+    }
+    const text = info && typeof info.text === 'string' ? info.text.trim() : '';
+    if (!text) {
+      el.hidden = true;
+      return;
+    }
+    el.textContent = text;
+    if (typeof info.href === 'string' && /^(https?:\/\/|\/)/.test(info.href)) {
+      el.href = info.href;
+    } else {
+      el.removeAttribute('href');
+    }
+    el.hidden = false;
   }
 
   async function init() {

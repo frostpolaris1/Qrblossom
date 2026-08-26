@@ -61,6 +61,7 @@ body {
   -webkit-text-stroke: 1px var(--page-fg); /* 像素字加粗：描边增重，不用模糊阴影 */
   transition: color 250ms ease;
   user-select: none;
+  pointer-events: none; /* 点击穿透到画布 */
 }
 
 /* ---------- 底部悬浮组 ---------- */
@@ -328,4 +329,16 @@ body.flat #flat-hint { opacity: 0.65; }
     transition-duration: 0ms !important;
     animation-duration: 0ms !important;
   }
+}
+
+/* 键盘焦点可见性（像素风描边） */
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#gpu-canvas:focus-visible {
+  outline: 2px dashed var(--accent);
+  outline-offset: -6px;
 }
