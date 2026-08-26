@@ -36,12 +36,14 @@ struct Frame {
   petalAlpha: f32,
   petalSeed: f32,
   flatScale: f32,
-  pad1: f32, pad2: f32, pad3: f32,
+  lift3D: f32,
+  lift2D: f32,
+  scale3D: f32,
   pad4: f32, pad5: f32, pad6: f32, pad7: f32, pad8: f32,
 }
 `;
 
-  // 与 themes.js packTheme 的写入顺序严格一致（30 × vec4 = 480B）
+  // 与 themes.js packTheme 的写入顺序严格一致（34 × vec4 = 544B）
   const paletteStruct = /* wgsl */ `
 struct Palette {
   bg: vec4f,
@@ -60,6 +62,8 @@ struct Palette {
   grassBrown: vec4f, grassOlive: vec4f,
   fallenBL: vec4f, fallenBD: vec4f, fallenGL: vec4f, fallenGD: vec4f,
   fallenBottom: vec4f,
+  soilA: vec4f, soilB: vec4f,
+  stoneA: vec4f, stoneB: vec4f,
 }
 `;
 
@@ -94,9 +98,7 @@ const ISO_Y = ${f(C.ISO_ANGLE_Y)};
 const ISO_X = ${f(C.ISO_ANGLE_X)};
 const FLAT_Y = ${f(C.FLAT_ANGLE_Y)};
 const FLAT_X = ${f(C.FLAT_ANGLE_X)};
-const VIEW_SCALE_3D = ${f(C.VIEW_SCALE_3D)};
 const VIEW_SCALE_2D = ${f(C.VIEW_SCALE_2D)};
-const Y_OFFSET_2D = ${f(C.Y_OFFSET_2D)};
 const X_OFFSET_2D = ${f(C.X_OFFSET_2D)};
 
 fn projXZ(p: vec3f) -> vec3f {
@@ -109,13 +111,20 @@ fn projXZ(p: vec3f) -> vec3f {
   let ry_z = p.x * sy + p.z * cy;
   let rx_y = p.y * cx - ry_z * sx;
   let rx_z = p.y * sx + ry_z * cx;
-  let viewScale = mix(VIEW_SCALE_3D, uniforms.flatScale, progress);
+  // scale3D 由 JS 按画布尺寸与空岛包络自适应计算后传入
+  let viewScale = mix(uniforms.scale3D, uniforms.flatScale, progress);
   let ar = uniforms.aspectRatio;
   let scaleX = viewScale / max(ar, 1.0);
   let scaleY = viewScale / max(1.0 / ar, 1.0);
-  let yOff = mix(0.0, Y_OFFSET_2D, progress);
   let xOff = mix(0.0, X_OFFSET_2D, progress);
-  return vec3f((ry_x + xOff) * scaleX, (rx_y + yOff) * scaleY, rx_z * 0.05 + 0.5);
+  // 垂直位置：3D 时抬升让树居中偏高（底座悬在面板上方），
+  // 平面时居中（面板已淡出，扫码区最大化）
+  let liftY = mix(uniforms.lift3D, uniforms.lift2D, progress);
+  return vec3f(
+    (ry_x + xOff) * scaleX,
+    rx_y * scaleY - liftY,
+    rx_z * 0.05 + 0.5
+  );
 }
 `;
 
@@ -481,6 +490,11 @@ fn main(
       let shift = (noise2 - 0.5) * 0.08; // ±4%：草地抖动过大会把最浅档推过扫码阈值
       albedo = grassColor * (1.0 + shift) * topWarm;
 
+    } else if (blockType == 5) {
+      // 空岛泥土顶面（正常视角几乎不可见，被 QR 层覆盖）
+      albedo = pal.soilA.rgb * topWarm;
+    } else if (blockType == 6) {
+      albedo = pal.stoneA.rgb * topWarm;
     } else {
       // 落瓣层（树冠下装饰）
       var fallenColor = pal.fallenBL.rgb;
@@ -576,6 +590,17 @@ fn main(
       let shift = (noise2 - 0.5) * 0.2;
       albedo = grassColor * (1.0 + shift) * shade * tint;
 
+    } else if (blockType == 5 || blockType == 6) {
+      // 空岛底座：上层数土、下层岩石，按深度插值；
+      // 明暗噪声是"块级常量"（整块一档），不是逐像素渐变——像素风的关键
+      let isSoil = blockType == 5;
+      let ca = select(pal.stoneA.rgb, pal.soilA.rgb, isSoil);
+      let cb = select(pal.stoneB.rgb, pal.soilB.rgb, isSoil);
+      let t = clamp(-layer / 7.0, 0.0, 1.0);
+      var islandColor = mix(ca, cb, t);
+      islandColor *= 0.88 + 0.24 * noise1;
+      albedo = islandColor * shade * tint;
+
     } else {
       var fallenColor = mix(pal.fallenBD.rgb, pal.fallenGD.rgb, noise1 * 0.6);
       let shift = (noise2 - 0.5) * 0.15;
@@ -595,6 +620,10 @@ fn main(
       albedo = pal.bark3.rgb * 0.5 * bottomTint;
     } else if (blockType == 3) {
       albedo = pal.grassDark.rgb * 0.5 * bottomTint;
+    } else if (blockType == 5) {
+      albedo = pal.soilB.rgb * 0.55 * bottomTint;
+    } else if (blockType == 6) {
+      albedo = pal.stoneB.rgb * 0.55 * bottomTint;
     } else {
       albedo = pal.fallenBottom.rgb * 0.6 * bottomTint;
     }
@@ -668,7 +697,7 @@ fn main(
   var z = (h.z - 0.5) * 2.0 * span
         + cos(uniforms.time * (0.4 + h4 * 0.8) + h.y * 6.2832) * swayAmp * 0.7;
 
-  let size = BLOCK * (0.9 + 0.8 * h.z);
+  let size = BLOCK * (0.5 + 0.45 * h.z);
 
   // 世界空间 billboard 基向量 = 投影旋转的逆作用到裁剪轴
   let progress = uniforms.progress;
@@ -710,18 +739,13 @@ fn main(
   @location(1) mixAmt: f32,
   @location(2) alphaFac: f32
 ) -> @location(0) vec4f {
-  // 花瓣形椭圆面片，边缘柔化
-  let p = vec2f(uv.x - 0.5, (uv.y - 0.5) * 1.25);
-  let d = length(p) * 2.0;
-  let shape = 1.0 - smoothstep(0.55, 1.0, d);
-  if (shape <= 0.001) { discard; }
-
-  let fold = 0.86 + 0.14 * sin(uv.x * PI);
+  // 像素粒子：硬边方块 + 对角线二分明暗（左上亮、右下暗），
+  // 不做任何柔边/发光，向 Minecraft 的方块粒子看齐
+  let lightSide = step(uv.x + uv.y, 1.0);
   var col = mix(pal.petal1.rgb, pal.petal0.rgb, mixAmt);
-  col *= fold;
-  col *= mix(0.9, 1.0, uv.y);
+  col *= mix(0.8, 1.1, lightSide);
 
-  let a = shape * alphaFac * clamp(uniforms.petalAlpha, 0.0, 1.0);
+  let a = alphaFac * clamp(uniforms.petalAlpha, 0.0, 1.0);
   return vec4f(col * a, a);
 }
 `;

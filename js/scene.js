@@ -38,13 +38,15 @@
 
   const DEFAULT_QR_CONTENT = 'https://enzo.fyi';
 
-  /* 方块类型（原 types.ts，去掉 Creeper=5） */
+  /* 方块类型（原 types.ts 基础上：去掉 Creeper，新增空岛底座材质） */
   const BlockType = {
     Dirt: 0,
     Petal: 1,
     Bark: 2,
     Grass: 3,
     FallenPetals: 4,
+    Soil: 5,
+    Stone: 6,
   };
 
   /**
@@ -107,22 +109,12 @@
     const canopyOuterRadius = gridSize * C.CANOPY_OUTER_RADIUS_FACTOR;
 
     const push = (col, row, layerY, type) => {
+      if (blockCount >= C.MAX_BLOCKS) return; // 岛体等装饰超容时静默截断
       positions.push(col, row, 0, 0);
       baseY.push(layerY);
       types.push(type);
       blockCount++;
     };
-
-    // 第零趟：静区边环 —— 画板四周 4 模块宽的浅色石径。
-    // 深色背景下二维码需要亮色静区，否则扫码器局部二值化容易失稳；
-    // 视觉上则像树池的 stone border。col/row 允许为负，世界坐标自然外扩。
-    const RING = 4;
-    for (let row = -RING; row < gridSize + RING; row++) {
-      for (let col = -RING; col < gridSize + RING; col++) {
-        if (col >= 0 && col < gridSize && row >= 0 && row < gridSize) continue;
-        push(col, row, 0, BlockType.Dirt);
-      }
-    }
 
     // 第一趟：地面层（土路 / 树干底座 / 草地 / 落瓣）
     for (let row = 0; row < gridSize; row++) {
@@ -196,6 +188,25 @@
               BlockType.Petal
             );
           }
+        }
+      }
+    }
+
+    // 第四趟：空岛底座 —— 顶面之下逐层收窄的悬浮岛体。
+    // 类 Minecraft 空岛：顶面之下先 2 层泥土，往下是岩石，
+    // 深度由"到中心距离 + 每格噪声"共同决定，边缘浅、中心深，
+    // 底缘参差形成倒悬的岛底。俯视时完全被 QR 顶面遮挡，只影响 3D 观感。
+    for (let row = 0; row < gridSize; row++) {
+      for (let col = 0; col < gridSize; col++) {
+        const dx = (col + 0.5 - cx) / (gridSize / 2);
+        const dy = (row + 0.5 - cy) / (gridSize / 2);
+        const d = Math.min(1, Math.sqrt(dx * dx + dy * dy)); // 0 中心 .. 1 边缘
+        const n = pseudoRandom(col, row, 900);
+        const base = 2 + 7 * Math.pow(1 - d, 1.4); // 边缘 2 层，中心约 9 层
+        const depth = Math.max(1, Math.round(base * (0.65 + 0.7 * n)));
+        for (let k = 1; k <= depth; k++) {
+          const type = k <= 2 ? BlockType.Soil : BlockType.Stone;
+          push(col, row, -k * C.CUBE_HEIGHT, type);
         }
       }
     }

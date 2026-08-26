@@ -3,55 +3,82 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>花木二维码 · Blossom QR Code</title>
+  <title>Qrblossom · 花木二维码</title>
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
-  <header>
-    <h1>花木二维码 · Blossom QR Code</h1>
-    <p>WebGPU 体素花木二维码 —— 点击画面在 3D 与平面扫码视图间切换</p>
-  </header>
+  <!-- 全屏渲染画布：页面底色 = 场景天空色 -->
+  <canvas id="gpu-canvas" aria-label="花木二维码画布，点击切换视角"></canvas>
 
-  <main>
-    <section id="stage" aria-label="二维码画布，点击切换视角">
-      <canvas id="gpu-canvas"></canvas>
+  <!-- 左上角像素字 Logo -->
+  <h1 id="logo">Qrblossom</h1>
+
+  <!-- 底部悬浮组：面板（预设 4×2 + 颜色自定义）→ 搜索胶囊 → 页脚 -->
+  <div id="dock">
+    <div id="panel">
       <div id="hint">点击画面：3D 视角 ⇄ 平面扫码</div>
-      <div id="fallback">
-        <div class="box">
-          <h2>此浏览器暂不支持 WebGPU</h2>
-          <p>
-            请使用 Chrome / Edge 113+ 打开本页面（直接双击 index.html 即可）。<br />
-            Safari 18+、Firefox 需在设置中开启 WebGPU。<br />
-            若通过本地服务器访问，地址需为 <code>http://localhost</code> 或 <code>https://</code>。
-          </p>
-        </div>
+      <div id="theme-grid" role="radiogroup" aria-label="预设主题"></div>
+      <div id="color-row">
+        <label class="color-item">
+          <span class="swatch" id="swatch-bg"></span>
+          <input id="c-bg" class="hex-input" type="text" spellcheck="false" autocomplete="off" maxlength="7" />
+          <span class="color-label">页面</span>
+        </label>
+        <label class="color-item">
+          <span class="swatch" id="swatch-ground"></span>
+          <input id="c-ground" class="hex-input" type="text" spellcheck="false" autocomplete="off" maxlength="7" />
+          <span class="color-label">地面</span>
+        </label>
+        <label class="color-item">
+          <span class="swatch" id="swatch-bark"></span>
+          <input id="c-bark" class="hex-input" type="text" spellcheck="false" autocomplete="off" maxlength="7" />
+          <span class="color-label">树干</span>
+        </label>
+        <label class="color-item">
+          <span class="swatch" id="swatch-petal"></span>
+          <input id="c-petal" class="hex-input" type="text" spellcheck="false" autocomplete="off" maxlength="7" />
+          <span class="color-label">花叶</span>
+        </label>
       </div>
-    </section>
+    </div>
 
-    <div id="input-row">
+    <div id="search-bar">
       <input
         id="qr-input"
         type="text"
         value="https://enzo.fyi"
-        placeholder="输入二维码内容（URL 或文本）"
+        placeholder="输入二维码内容"
         autocomplete="off"
         autocapitalize="none"
         autocorrect="off"
         spellcheck="false"
         inputmode="url"
       />
-      <span id="size-chip">…</span>
-      <button id="share-btn" type="button" title="复制带内容的分享链接">复制分享链接</button>
+      <button id="share-btn" type="button" title="复制带内容的分享链接" aria-label="复制分享链接">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <path d="M12 3v12M7 8l5-5 5 5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/>
+          <path d="M5 13v7h14v-7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square"/>
+        </svg>
+      </button>
     </div>
 
-    <div id="theme-bar" role="radiogroup" aria-label="花木主题"></div>
-  </main>
+    <footer id="footer">
+      <span>备案信息</span>
+      <a href="https://github.com/" target="_blank" rel="noreferrer">项目仓库</a>
+      <a href="https://github.com/enzomanuelmangano/demos/tree/main/src/animations/cherry-blossom-qrcode" target="_blank" rel="noreferrer">灵感致谢</a>
+    </footer>
+  </div>
 
-  <footer>
-    移植自
-    <a href="https://github.com/enzomanuelmangano/demos/tree/main/src/animations/cherry-blossom-qrcode" target="_blank" rel="noreferrer">enzomanuelmangano/cherry-blossom-qrcode</a>
-    · QR 编码 <a href="https://github.com/kazuhikoarase/qrcode-generator" target="_blank" rel="noreferrer">qrcode-generator (MIT)</a>
-  </footer>
+  <div id="fallback">
+    <div class="box">
+      <h2>此浏览器暂不支持 WebGPU</h2>
+      <p>
+        请使用 Chrome / Edge 113+ 打开本页面（直接双击 index.html 即可）。<br />
+        Safari 18+、Firefox 需在设置中开启 WebGPU。<br />
+        若通过本地服务器访问，地址需为 <code>http://localhost</code> 或 <code>https://</code>。
+      </p>
+    </div>
+  </div>
 
   <!-- 经典脚本（非 module），file:// 直接打开即可运行 -->
   <script src="js/vendor/qrcode.js"></script>

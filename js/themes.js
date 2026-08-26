@@ -32,7 +32,7 @@
       label: '樱花',
       dot: ['#b34061', '#3e7a28'],
       note: '原版配色，提取自 enzomanuelmangano/demos 源码常量',
-      bg: '#edd1d8', // 藕色（《中国传统色彩》#EDD1D8，樱花的浅雅衍生调）
+      bg: '#f6e3e9', // 浅藕色（《中国传统色彩》#EDD1D8，樱花的浅雅衍生调）
       fg: '#3a2c33',
       sun: [1.15, 1.05, 0.95],
       ambient: [0.35, 0.38, 0.45],
@@ -51,13 +51,15 @@
       grass: { bright: '#1f6114', mid: '#12470d', dark: '#0d2e0a', brown: '#47401f', olive: '#525926' },
       fallen: { bl: '#856b4d', bd: '#6b5238', gl: '#617a47', gd: '#526b3d' },
       fallenBottom: '#736b52',
+      soil: { a: '#7a5a40', b: '#54402e' },
+      stone: { a: '#8a8a8a', b: '#5f5f5f' },
     },
     {
       id: 'pear',
       label: '梨花',
       dot: ['#9dad85', '#3e7a28'],
       note: '白瓣青萼：真实梨花为纯白五瓣、花药紫红、新绿春草；花瓣 ramp 取"阴影下的白花瓣"档位（青灰绿），保证 ACES 后仍有扫码对比',
-      bg: '#bbcdc5', // 蟹壳青
+      bg: '#e3ede6', // 浅蟹壳青
       fg: '#2c3830',
       sun: [1.12, 1.08, 0.98],
       ambient: [0.38, 0.42, 0.44],
@@ -76,113 +78,15 @@
       grass: { bright: '#54973a', mid: '#3e7a28', dark: '#2a5c1c', brown: '#6b5a3a', olive: '#77804a' },
       fallen: { bl: '#d9dec8', bd: '#c2cba4', gl: '#aebd8e', gd: '#93a876' },
       fallenBottom: '#8a9070',
-    },
-    {
-      id: 'peach',
-      label: '桃花',
-      dot: ['#db6e92', '#6e4234'],
-      note: '桃红花瓣由浅至深渐变，红褐光滑树皮，暖 ivory 环境；ramp 整体下压保证扫码对比',
-      bg: '#f3d3e7', // 水红
-      fg: '#3d2c36',
-      sun: [1.16, 1.06, 0.94],
-      ambient: [0.4, 0.38, 0.44],
-      skyFill: [0.88, 0.9, 0.96],
-      bounce: [0.62, 0.54, 0.44],
-      shadow: { color: '#2b2126', strength: 0.08 },
-      groundShadowScale: 0.35,
-      tints: {
-        top: [1.09, 1.05, 1.01],
-        side: [0.96, 0.94, 0.96],
-        bottom: [0.63, 0.59, 0.62],
-      },
-      dirt: ['#fff8ef', '#f8eedd', '#efe2ca'],
-      petal: ['#d67f9c', '#cb6488', '#b74a70', '#9c3354'],
-      bark: ['#6e4234', '#5a342a', '#452820', '#321d17'],
-      grass: { bright: '#549b30', mid: '#3b7d22', dark: '#27591a', brown: '#6e5a34', olive: '#7d8748' },
-      fallen: { bl: '#eccbd1', bd: '#d6aab6', gl: '#a8bd84', gd: '#8fa66c' },
-      fallenBottom: '#8f7f74',
-    },
-    {
-      id: 'apricot',
-      label: '杏花',
-      dot: ['#b7939b', '#65392b'],
-      note: '白晕粉边含苞纯红；杏树皮红褐色显著加重；花瓣取灰粉"阴天杏花"档位保证扫码',
-      bg: '#fcefe8', // 鱼肚白
-      fg: '#3d332b',
-      sun: [1.15, 1.07, 0.95],
-      ambient: [0.4, 0.4, 0.45],
-      skyFill: [0.87, 0.91, 0.95],
-      bounce: [0.6, 0.58, 0.44],
-      shadow: { color: '#29231e', strength: 0.075 },
-      groundShadowScale: 0.12,
-      tints: {
-        top: [1.05, 1.02, 1.02],
-        side: [0.96, 0.94, 0.95],
-        bottom: [0.63, 0.6, 0.61],
-      },
-      dirt: ['#fffaf1', '#faf1de', '#f0e4cb'],
-      petal: ['#a8848f', '#977180', '#7f5c69', '#654551'],
-      bark: ['#7a4a36', '#65392b', '#4f2c20', '#391f16'],
-      grass: { bright: '#5a9a38', mid: '#417e29', dark: '#2c5c1d', brown: '#75613c', olive: '#828a4e' },
-      fallen: { bl: '#efd9cd', bd: '#dfbfaf', gl: '#b5c08e', gd: '#9cad74' },
-      fallenBottom: '#94876f',
-    },
-    {
-      id: 'crabapple',
-      label: '海棠',
-      dot: ['#dc6188', '#492c30'],
-      note: '海棠含苞深红、绽后玫粉（"胭脂色"），紫褐枝干，微粉背景',
-      bg: '#f2dce4', // 海棠主色衍生（玫粉混白）
-      fg: '#3d2a31',
-      sun: [1.14, 1.04, 0.97],
-      ambient: [0.39, 0.37, 0.45],
-      skyFill: [0.87, 0.89, 0.96],
-      bounce: [0.63, 0.5, 0.47],
-      shadow: { color: '#281e26', strength: 0.08 },
-      groundShadowScale: 0.35,
-      tints: {
-        top: [1.09, 1.05, 1.03],
-        side: [0.96, 0.94, 0.97],
-        bottom: [0.63, 0.59, 0.64],
-      },
-      dirt: ['#fff7f0', '#f7ebdf', '#eddccb'],
-      petal: ['#d56690', '#c94e7a', '#b13a68', '#92264e'],
-      bark: ['#5c3a3e', '#492c30', '#382123', '#281719'],
-      grass: { bright: '#4e922e', mid: '#377820', dark: '#245315', brown: '#674f30', olive: '#757d45' },
-      fallen: { bl: '#e5c3cb', bd: '#cfa0ae', gl: '#a9bb83', gd: '#8fa769' },
-      fallenBottom: '#907779',
-    },
-    {
-      id: 'magnolia',
-      label: '玉兰',
-      dot: ['#a79c86', '#454140'],
-      note: '玉兰纯白厚瓣先花后叶（Wikipedia: "10–16 cm white flowers"），树皮粗糙深灰；花瓣取象牙灰褐阴影档位保证扫码',
-      bg: '#e9e7ef', // 银白
-      fg: '#33333b',
-      sun: [1.12, 1.06, 1.0],
-      ambient: [0.38, 0.39, 0.44],
-      skyFill: [0.87, 0.91, 0.96],
-      bounce: [0.52, 0.58, 0.46],
-      shadow: { color: '#22252a', strength: 0.08 },
-      groundShadowScale: 0.12,
-      tints: {
-        top: [1.04, 1.03, 1.0],
-        side: [0.95, 0.95, 0.97],
-        bottom: [0.61, 0.61, 0.64],
-      },
-      dirt: ['#fffaf3', '#faf2e2', '#f0e6d4'],
-      petal: ['#7d7461', '#6f6754', '#5c5545', '#494237'],
-      bark: ['#575350', '#454140', '#34322f', '#252320'],
-      grass: { bright: '#408230', mid: '#2c6422', dark: '#1d4a18', brown: '#5e5136', olive: '#6c7244' },
-      fallen: { bl: '#e7dfd2', bd: '#d1c7b3', gl: '#b4b79b', gd: '#99a483' },
-      fallenBottom: '#8f8a78',
+      soil: { a: '#75603f', b: '#52422c' },
+      stone: { a: '#83917f', b: '#5a6556' },
     },
     {
       id: 'jacaranda',
       label: '蓝花楹',
       dot: ['#9182d4', '#4f433c'],
       note: '蓝紫花海（Wikipedia: "violet-colored flowers"，"turns the city blue and purple"），灰褐薄树皮；落花为标志性紫色花毯',
-      bg: '#d6ecf0', // 月白
+      bg: '#e6f2f5', // 浅月白
       fg: '#2c313d',
       sun: [1.1, 1.05, 1.02],
       ambient: [0.37, 0.38, 0.47],
@@ -201,13 +105,15 @@
       grass: { bright: '#478a38', mid: '#336d2a', dark: '#22511e', brown: '#5f5538', olive: '#6b7247' },
       fallen: { bl: '#cdc4e8', bd: '#b2a6d9', gl: '#8f86c0', gd: '#6e67a1' },
       fallenBottom: '#6a6790',
+      soil: { a: '#5f5049', b: '#41362f' },
+      stone: { a: '#75717e', b: '#4f4c57' },
     },
     {
       id: 'autumn',
       label: '秋日银杏',
       dot: ['#dca92c', '#5c4a22'],
       note: '银杏秋叶"深藏红花黄"（Wikipedia: "deep saffron yellow"）；整体环境变黄——米黄背景、金色低阳、赭石草坪；金色 ramp 下压保证扫码',
-      bg: '#d3b17d', // 枯黄
+      bg: '#f3e4c2', // 浅枯黄
       fg: '#3d3226',
       sun: [1.25, 1.08, 0.78],
       ambient: [0.45, 0.4, 0.3],
@@ -226,11 +132,13 @@
       grass: { bright: '#857434', mid: '#7e6c30', dark: '#615326', brown: '#5c4a22', olive: '#6e6a2e' },
       fallen: { bl: '#e0a94e', bd: '#b97e2e', gl: '#8f5e1f', gd: '#6b4519' },
       fallenBottom: '#7a5a28',
+      soil: { a: '#6e5232', b: '#4c3922' },
+      stone: { a: '#7f786a', b: '#575247' },
     },
   ];
 
   /* ------------------------------------------------------------
-   * packTheme — 把主题对象打包成 WGSL Palette 结构的 30 个 vec4
+   * packTheme — 把主题对象打包成 WGSL Palette 结构的 34 个 vec4
    * 字段顺序必须与 shaders.js 中 PaletteStruct 完全一致。
    * ------------------------------------------------------------ */
 
@@ -259,7 +167,12 @@
     [fl.bl, fl.bd, fl.gl, fl.gd].forEach((c) => push(...hex(c), 0));
     push(...hex(t.fallenBottom), 0);                         // fallenBottom
 
-    return new Float32Array(f); // 30 × vec4 = 120 floats = 480 bytes
+    push(...hex(t.soil.a), 0);                               // soilA
+    push(...hex(t.soil.b), 0);                               // soilB
+    push(...hex(t.stone.a), 0);                              // stoneA
+    push(...hex(t.stone.b), 0);                              // stoneB
+
+    return new Float32Array(f); // 34 × vec4 = 136 floats = 544 bytes
   }
 
   global.BlossomThemes = { THEMES, packTheme };

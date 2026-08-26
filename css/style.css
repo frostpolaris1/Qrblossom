@@ -1,113 +1,280 @@
 /* ============================================================
-   花木二维码 · Blossom QR Code — Web 移植版
-   样式：轻量单页，页面底色随主题联动过渡
+   Qrblossom · 花木二维码 — Minecraft 像素风 UI
+   原则：像素字体、硬边框、硬投影（无模糊）、简约动效
+   （动效只用 transform/opacity/background，时长 ≤ 250ms）
    ============================================================ */
 
+@font-face {
+  font-family: 'Pixel';
+  src: url('../assets/fonts/fusion-pixel-12px-zh_hans.woff2') format('woff2');
+  font-display: swap;
+}
+
 :root {
-  --page-bg: #edd1d8;
+  --page-bg: #f6e3e9;
   --page-fg: #3a2c33;
-  --ink: #1a1a1a;
-  --ink-soft: #6b6b6b;
-  --card: #ffffff;
-  --line: rgba(0, 0, 0, 0.08);
+  --card: #fdfbf5;
+  --line: #2b2b2b;
   --accent: #b34061;
   --danger: #b3403f;
-  --radius: 16px;
+  --mc-btn: #9e9e9e;
+  --mc-btn-hi: #c6c6c6;
+  --mc-btn-lo: #545454;
 }
 
 * { box-sizing: border-box; }
 
-html, body {
-  margin: 0;
-  padding: 0;
-}
+html, body { margin: 0; padding: 0; height: 100%; }
 
 body {
   background: var(--page-bg);
-  color: var(--ink);
-  font-family: "SF Pro Rounded", "PingFang SC", "Microsoft YaHei UI",
-    "Segoe UI", system-ui, sans-serif;
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  transition: background-color 600ms ease;
-}
-
-header {
-  padding: 22px 20px 6px;
-  text-align: center;
-}
-
-header h1 {
   color: var(--page-fg);
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: 0.3px;
-  margin: 0 0 4px;
-  transition: color 600ms ease;
-}
-
-header p {
-  color: var(--page-fg);
-  opacity: 0.65;
-  font-size: 13px;
-  margin: 0;
-  letter-spacing: 0.2px;
-  transition: color 600ms ease;
-}
-
-main {
-  flex: 1;
-  width: min(720px, 100%);
-  margin: 0 auto;
-  padding: 14px 16px 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-/* ---------- 舞台（画布） ---------- */
-
-#stage {
-  position: relative;
-  height: min(58vh, 520px);
-  border-radius: var(--radius);
+  font-family: 'Pixel', 'Courier New', monospace;
   overflow: hidden;
-  border: 1px solid var(--line);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
-  cursor: pointer;
-  background: var(--page-bg);
-  transition: background-color 600ms ease;
+  transition: background-color 250ms ease;
 }
+
+/* ---------- 全屏画布 ---------- */
 
 #gpu-canvas {
-  display: block;
+  position: fixed;
+  inset: 0;
   width: 100%;
   height: 100%;
+  display: block;
+  cursor: pointer;
+  image-rendering: pixelated;
+}
+
+/* ---------- 左上角 Logo ---------- */
+
+#logo {
+  position: fixed;
+  top: 14px;
+  left: 16px;
+  margin: 0;
+  z-index: 3;
+  font-size: 22px;
+  font-weight: 400;
+  letter-spacing: 1px;
+  color: var(--page-fg);
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.14);
+  transition: color 250ms ease;
+  user-select: none;
+}
+
+/* ---------- 底部悬浮组 ---------- */
+
+#dock {
+  position: fixed;
+  left: 50%;
+  bottom: 10px;
+  transform: translateX(-50%);
+  z-index: 3;
+  width: min(92vw, 560px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: stretch;
+  transition: opacity 200ms ease;
+}
+
+/* 平面扫码视图：浮窗淡出，把整块画布让给二维码 */
+body.flat #dock {
+  opacity: 0;
+  pointer-events: none;
 }
 
 #hint {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 10px;
   text-align: center;
-  font-size: 12.5px;
-  letter-spacing: 0.2px;
+  font-size: 12px;
   color: var(--page-fg);
-  opacity: 0.72;
-  pointer-events: none;
-  transition: color 600ms ease;
+  opacity: 0.6;
+  user-select: none;
 }
 
+/* ---------- 面板：预设 4×2 + 颜色自定义 ---------- */
+
+#panel {
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18);
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#theme-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.theme-btn {
+  appearance: none;
+  font-family: inherit;
+  font-size: 13px;
+  color: var(--page-fg);
+  background: #f1ede2;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  padding: 7px 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 120ms ease, background-color 150ms ease;
+}
+
+.theme-btn:hover { background: #faf7ee; }
+
+.theme-btn:active { transform: translateY(2px); }
+
+.theme-btn.active {
+  background: var(--page-fg);
+  color: var(--card);
+}
+
+.theme-btn .dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  flex-shrink: 0;
+}
+
+/* 颜色自定义行 */
+
+#color-row {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.color-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  background: #f1ede2;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  padding: 5px 6px;
+  min-width: 0;
+}
+
+.swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  border: 1px solid rgba(0, 0, 0, 0.4);
+  flex-shrink: 0;
+}
+
+.hex-input {
+  width: 100%;
+  min-width: 0;
+  appearance: none;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 12px;
+  color: var(--page-fg);
+  padding: 0;
+}
+
+.hex-input.invalid { color: var(--danger); }
+
+.color-label {
+  font-size: 12px;
+  opacity: 0.62;
+  flex-shrink: 0;
+}
+
+/* ---------- 搜索胶囊：QR 内容 + 分享 ---------- */
+
+#search-bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 999px;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.18);
+  padding: 6px 6px 6px 16px;
+}
+
+#qr-input {
+  flex: 1;
+  min-width: 0;
+  appearance: none;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  color: var(--page-fg);
+  padding: 8px 0;
+}
+
+#qr-input::placeholder { color: rgba(0, 0, 0, 0.35); }
+
+#qr-input.invalid { color: var(--danger); }
+
+#share-btn {
+  appearance: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 2px solid var(--line);
+  background: var(--accent);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 120ms ease, background-color 200ms ease;
+}
+
+#share-btn:hover { filter: brightness(1.08); }
+
+#share-btn:active { transform: scale(0.94); }
+
+#share-btn.copied { background: #4f7d43; }
+
+/* ---------- 页脚 ---------- */
+
+#footer {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  font-size: 11px;
+  opacity: 0.62;
+  user-select: none;
+}
+
+#footer a {
+  color: var(--page-fg);
+  text-decoration: none;
+}
+
+#footer a:hover { text-decoration: underline; }
+
+/* ---------- 降级提示 ---------- */
+
 #fallback {
-  position: absolute;
+  position: fixed;
   inset: 0;
+  z-index: 9;
   display: none;
   align-items: center;
   justify-content: center;
   padding: 28px;
-  background: var(--card);
+  background: var(--page-bg);
   text-align: center;
 }
 
@@ -119,151 +286,13 @@ main {
 
 #fallback p {
   font-size: 13px;
-  line-height: 1.7;
-  color: var(--ink-soft);
+  line-height: 1.8;
+  opacity: 0.75;
   margin: 0;
 }
 
 #fallback code {
-  background: rgba(0, 0, 0, 0.05);
-  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.06);
+  border-radius: 4px;
   padding: 1px 6px;
-  font-size: 12px;
-}
-
-/* ---------- 输入行 ---------- */
-
-#input-row {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
-#qr-input {
-  flex: 1;
-  appearance: none;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--card);
-  color: var(--ink);
-  font-size: 15px;
-  padding: 13px 18px;
-  outline: none;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
-  transition: border-color 150ms ease, box-shadow 150ms ease;
-}
-
-#qr-input:focus {
-  border-color: rgba(0, 0, 0, 0.2);
-  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
-}
-
-#qr-input.invalid { border-color: var(--danger); }
-
-#size-chip {
-  flex-shrink: 0;
-  font-size: 12px;
-  color: var(--ink-soft);
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 6px 12px;
-  white-space: nowrap;
-  transition: color 200ms ease, border-color 200ms ease;
-}
-
-#size-chip.warn {
-  color: var(--danger);
-  border-color: rgba(179, 64, 63, 0.35);
-}
-
-/* ---------- 分享按钮 ---------- */
-
-#share-btn {
-  appearance: none;
-  border: 1px solid var(--line);
-  background: var(--card);
-  border-radius: 14px;
-  padding: 13px 16px;
-  font: inherit;
-  font-size: 14px;
-  color: var(--ink);
-  cursor: pointer;
-  white-space: nowrap;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.03);
-  transition: box-shadow 150ms ease, transform 100ms ease,
-    background-color 200ms ease;
-}
-
-#share-btn:hover { box-shadow: 0 1px 6px rgba(0, 0, 0, 0.08); }
-
-#share-btn:active { transform: scale(0.97); }
-
-#share-btn.copied {
-  background: #e8f3e6;
-  border-color: rgba(60, 124, 60, 0.4);
-  color: #2c6b2e;
-}
-
-/* ---------- 主题栏 ---------- */
-
-#theme-bar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: center;
-  padding: 2px 0 6px;
-}
-
-.theme-btn {
-  appearance: none;
-  border: 1px solid var(--line);
-  background: var(--card);
-  border-radius: 999px;
-  padding: 7px 13px 7px 9px;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  font: inherit;
-  font-size: 13px;
-  color: var(--ink);
-  letter-spacing: 0.2px;
-  transition: border-color 150ms ease, box-shadow 150ms ease,
-    transform 100ms ease;
-}
-
-.theme-btn:hover { box-shadow: 0 1px 6px rgba(0, 0, 0, 0.07); }
-
-.theme-btn:active { transform: scale(0.97); }
-
-.theme-btn.active {
-  border-color: currentColor;
-  box-shadow: inset 0 0 0 1px currentColor;
-}
-
-.theme-btn .dot {
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  flex-shrink: 0;
-}
-
-/* ---------- 页脚 ---------- */
-
-footer {
-  text-align: center;
-  padding: 10px 16px 20px;
-  font-size: 12px;
-  color: var(--page-fg);
-  opacity: 0.6;
-  letter-spacing: 0.2px;
-  transition: color 600ms ease;
-}
-
-footer a {
-  color: inherit;
-  text-decoration: underline;
-  text-underline-offset: 2px;
 }

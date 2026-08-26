@@ -88,15 +88,19 @@ console.log('\n[2] block data');
   );
   ok(hasCanopy, '存在树冠层花瓣块');
   ok(d.types.includes(Scene.BlockType.Dirt), '存在土路（亮模块）');
-  ok(d.types.every((t) => t !== undefined && t <= 4), '无苦力怕类型残留');
+  ok(
+    d.types.includes(Scene.BlockType.Soil) && d.types.includes(Scene.BlockType.Stone),
+    '存在空岛底座（泥土 + 岩石）'
+  );
+  ok(d.types.every((t) => t !== undefined && t <= 6), '无未知类型残留');
 }
 
 /* ---------- 3. 主题色卡 ---------- */
 console.log('\n[3] themes');
 {
-  ok(Themes.THEMES.length === 8, '共 8 套主题（原版 + 7 新）',
+  ok(Themes.THEMES.length === 4, '共 4 套主题（色相互异）',
     String(Themes.THEMES.length));
-  ok(new Set(Themes.THEMES.map((t) => t.id)).size === 8, '主题 id 唯一');
+  ok(new Set(Themes.THEMES.map((t) => t.id)).size === 4, '主题 id 唯一');
 
   const lum = (hexStr) => {
     const v = parseInt(hexStr.slice(1), 16);
@@ -116,11 +120,11 @@ console.log('\n[3] themes');
 
   for (const t of Themes.THEMES) {
     const packed = Themes.packTheme(t);
-    ok(packed.length === 120 && [...packed].every((v) => Number.isFinite(v)),
-      t.id + ': 打包 120 floats 全部有限');
+    ok(packed.length === 136 && [...packed].every((v) => Number.isFinite(v)),
+      t.id + ': 打包 136 floats 全部有限');
     ok(t.fg && /^#[0-9a-f]{6}$/i.test(t.fg), t.id + ': 前景色 fg 已配置', t.fg);
-    ok(lum(t.bg) >= 0.65 && lum(t.bg) <= 0.95,
-      t.id + ': 背景为素雅浅色', t.bg + ' L=' + lum(t.bg).toFixed(2));
+    ok(lum(t.bg) >= 0.88 && lum(t.bg) <= 0.97,
+      t.id + ': 背景为极浅静区色（亮度对齐亮模块）', t.bg + ' L=' + lum(t.bg).toFixed(2));
     ok(lum(t.fg) <= 0.4, t.id + ': 前景色为深色墨系', 'L=' + lum(t.fg).toFixed(2));
     ok(lum(t.dirt[0]) > lum(t.petal[0]) + 0.25,
       t.id + ': 土路亮于最亮花瓣（raw 余量）',
@@ -136,7 +140,7 @@ console.log('\n[3] themes');
       t.id + ': 花瓣 ramp 由亮到暗有序');
   }
 
-  const white = ['pear', 'apricot', 'magnolia'].map((id) =>
+  const white = ['pear'].map((id) =>
     Themes.THEMES.find((t) => t.id === id));
   ok(white.every((t) => t.groundShadowScale < 0.2),
     '白花系主题 groundShadowScale 已调低');

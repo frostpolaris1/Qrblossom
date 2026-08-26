@@ -60,26 +60,20 @@ if (minX < 0 || minY < 0) {
   process.exit(1);
 }
 console.log(`plate bbox: x ${minX}..${maxX}  y ${minY}..${maxY}`);
-// 画板含 4 模块宽静区边环：按比例收缩到 QR 数据区再采样
+// 画板即 QR 数据区（无静区边环）
 const m = Scene.generateQRMatrix('https://enzo.fyi');
 const n = m.length;
-const RING = 4;
 const plateW = maxX - minX + 1;
 const plateH = maxY - minY + 1;
-const qrX = minX + plateW * (RING / (n + 2 * RING));
-const qrY = minY + plateH * (RING / (n + 2 * RING));
-const qrW = plateW * (n / (n + 2 * RING));
-const qrH = plateH * (n / (n + 2 * RING));
-console.log(`qr area: x ${qrX.toFixed(0)}..${(qrX + qrW).toFixed(0)}  y ${qrY.toFixed(0)}..${(qrY + qrH).toFixed(0)}`);
 
 // 2) 逐模块采样中心 5×5 平均亮度
-const cell = qrW / n;
+const cell = plateW / n;
 const lums = [];
 for (let row = 0; row < n; row++) {
   lums[row] = [];
   for (let col = 0; col < n; col++) {
-    const cx = Math.round(qrX + (col + 0.5) * cell);
-    const cy = Math.round(qrY + (row + 0.5) * qrH / n);
+    const cx = Math.round(minX + (col + 0.5) * cell);
+    const cy = Math.round(minY + (row + 0.5) * plateH / n);
     let sum = 0, cnt = 0;
     for (let dy = -2; dy <= 2; dy++)
       for (let dx = -2; dx <= 2; dx++) {

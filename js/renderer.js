@@ -23,7 +23,7 @@
   const { packTheme } = global.BlossomThemes;
 
   const FRAME_FLOATS = 16;
-  const PALETTE_FLOATS = 120;
+  const PALETTE_FLOATS = 136;
 
   class BlossomRenderer {
     constructor(canvas) {
@@ -206,9 +206,10 @@
     }
 
     resize() {
-      const dpr = Math.min(global.devicePixelRatio || 1, 3);
-      const w = Math.max(1, Math.round(this.canvas.clientWidth * dpr));
-      const h = Math.max(1, Math.round(this.canvas.clientHeight * dpr));
+      // 像素风：DPR 锁 1，配合 CSS image-rendering: pixelated
+      // 呈现 Minecraft 式的块状渲染质感
+      const w = Math.max(1, Math.round(this.canvas.clientWidth));
+      const h = Math.max(1, Math.round(this.canvas.clientHeight));
       if (w === this.canvas.width && h === this.canvas.height && this.depthTexture) return;
       this.canvas.width = w;
       this.canvas.height = h;
@@ -253,14 +254,34 @@
       // 扫码模式下花瓣整体淡出
       const petalAlpha = Math.max(0, 1 - progress * 1.25);
 
-      // 平面视图缩放自适应：画板（含静区边环）不超过画布短边的 75%，
-      // 防止矮画布上二维码被裁切
-      const plateWorld = (this.gridSize + 8) * C.BLOCK_SIZE;
+      // 视图缩放与垂直位置自适应：
+      //  - 3D：树 + 空岛整体落在"屏幕顶 ∼ 底部浮窗上沿"的带内，树居中偏高
+      //  - 平面：浮窗淡出，画板居中并占画布短边 ~85%
+      // 等轴测下屏幕 y = p.y·cos(aX) + (p.x·sin(aY)+p.z·cos(aY))·(−sin(aX))，
+      // 水平深度会把后上角推高、前下角压低，包络必须按投影公式算。
       const aspect = this.canvas.width / this.canvas.height;
+      const dockPx = 235;
+      const bottomNdc = 1 - (2 * dockPx) / this.canvas.height;
+      const topNdc = 0.94;
+      const cxI = Math.cos(C.ISO_ANGLE_X);
+      const sxI = Math.abs(Math.sin(C.ISO_ANGLE_X));
+      const half = (this.gridSize * C.BLOCK_SIZE) / 2;
+      const depthSpan = half * (Math.sin(C.ISO_ANGLE_Y) + Math.cos(C.ISO_ANGLE_Y));
+      const sceneTop = (C.TRUNK_LAYERS + C.MAX_CANOPY_LAYERS + 7) * C.BLOCK_SIZE;
+      const sceneBottom = -13 * C.BLOCK_SIZE; // 空岛最深层
+      const topIso = sceneTop * cxI + depthSpan * sxI;
+      const bottomIso = sceneBottom * cxI - depthSpan * sxI;
+      const v3d = Math.min(
+        C.VIEW_SCALE_3D,
+        (topNdc - bottomNdc) / (topIso - bottomIso)
+      );
+      const lift3d = bottomIso * v3d - bottomNdc;
+
+      const plateWorld = this.gridSize * C.BLOCK_SIZE;
       const flatScale = Math.min(
         C.VIEW_SCALE_2D,
-        1.5 * Math.max(1 / aspect, 1) / plateWorld,
-        1.5 * Math.max(aspect, 1) / plateWorld
+        1.7 / plateWorld,
+        (1.7 * Math.max(aspect, 1)) / plateWorld
       );
 
       const u = this.frameData;
@@ -272,6 +293,9 @@
       u[5] = petalAlpha;
       u[6] = 0;
       u[7] = flatScale;
+      u[8] = lift3d;
+      u[9] = 0; // lift2D：平面视图居中
+      u[10] = v3d; // scale3D：自适应 3D 缩放
       this.device.queue.writeBuffer(this.frameBuffer, 0, u);
 
       const enc = this.device.createCommandEncoder();
