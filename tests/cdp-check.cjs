@@ -39,18 +39,17 @@ async function getJson(url) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 (async () => {
-  const proc = spawn(
-    browser,
-    [
-      '--headless=new',
-      `--remote-debugging-port=${PORT}`,
-      `--user-data-dir=${profile}`,
-      '--no-first-run',
-      '--enable-unsafe-webgpu',
-      'about:blank',
-    ],
-    { stdio: 'ignore' }
-  );
+  const winSize = process.argv[6] ? `--window-size=${process.argv[6]}` : null;
+  const args = [
+    '--headless=new',
+    `--remote-debugging-port=${PORT}`,
+    `--user-data-dir=${profile}`,
+    '--no-first-run',
+    '--enable-unsafe-webgpu',
+  ];
+  if (winSize) args.push(winSize);
+  args.push('about:blank');
+  const proc = spawn(browser, args, { stdio: 'ignore' });
 
   let ws = null;
   try {

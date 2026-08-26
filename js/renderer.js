@@ -52,6 +52,8 @@
       this.stopped = false;
 
       this.frameData = new Float32Array(FRAME_FLOATS);
+      // 底部浮窗预留高度：由 main.js 实测 #dock 高度后写入（含底部间距）
+      this.dockPx = 235;
       // 无障碍：用户偏好减少动态时不撒花瓣
       this.reducedMotion =
         typeof global.matchMedia === 'function' &&
@@ -264,10 +266,11 @@
       //  - 平面：浮窗淡出，画板居中并占画布短边 ~85%
       // 等轴测下屏幕 y = p.y·cos(aX) + (p.x·sin(aY)+p.z·cos(aY))·(−sin(aX))，
       // 水平深度会把后上角推高、前下角压低，包络必须按投影公式算。
+      // 注意：浮窗上沿的 NDC = 2·dockPx/h − 1（可为负），
+      // 写成 1 − 2·dockPx/h 会在高分辨率下把场景压成一条。
       const aspect = this.canvas.width / this.canvas.height;
-      const dockPx = 235;
-      const bottomNdc = 1 - (2 * dockPx) / this.canvas.height;
-      const topNdc = 0.94;
+      const bottomNdc = (2 * this.dockPx) / this.canvas.height - 1;
+      const topNdc = 1 - (2 * 28) / this.canvas.height; // 顶部预留 28px（Logo 行）
       const cxI = Math.cos(C.ISO_ANGLE_X);
       const sxI = Math.abs(Math.sin(C.ISO_ANGLE_X));
       const half = (this.gridSize * C.BLOCK_SIZE) / 2;

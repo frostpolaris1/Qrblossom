@@ -66,7 +66,15 @@
       currentTheme = sharedTheme;
     }
 
-    global.addEventListener('resize', () => renderer && renderer.resize());
+    global.addEventListener('resize', () => {
+      if (!renderer) return;
+      renderer.resize();
+      syncDock();
+    });
+    // 像素字体加载会改变浮窗高度，加载完成后重新实测
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => syncDock());
+    }
 
     // 点击画布：3D ⇄ 平面（扫码）视图；平面时淡出底部浮窗，扫码区最大化
     els.canvas.addEventListener('click', () => {
@@ -114,6 +122,14 @@
     regenerate();
     renderer.start();
     global.__blossom = renderer; // 调试/验证用
+    syncDock();
+  }
+
+  /** 实测底部浮窗高度（含底距），供渲染器预留构图带 */
+  function syncDock() {
+    if (!renderer) return;
+    const dock = document.getElementById('dock');
+    if (dock) renderer.dockPx = dock.offsetHeight + 14;
   }
 
   /* ---------------- 预设主题 4×2 ---------------- */
